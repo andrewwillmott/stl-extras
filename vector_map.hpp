@@ -1,13 +1,14 @@
 //
-//  File:       vector_map.h
+// vector_map.hpp
 //
-//  Function:   Defines vector_map -- a map based on std::vector. Avoids alloc
-//              per-entry and keeps all key/values in linear storage for coherent
-//              iteration.
+// Defines vector_map -- a map based on std::vector. Avoids an allocation per
+// entry and keeps all key/values in linear storage for coherent iteration.
 //
-//  Copyright:  Andrew Willmott
+// Andrew Willmott
 //
 
+#ifndef VECTOR_MAP_H
+#define VECTOR_MAP_H
 
 #include <algorithm>
 #include <memory>
@@ -19,9 +20,9 @@ namespace std
 
     template
     <
-      class Key, class Value,
-      class KeyCompare = std::less<Key>,
-      class Alloc      = std::allocator<std::pair<Key, Value>>
+        class Key, class Value,
+        class KeyCompare = std::less<Key>,
+        class Alloc      = std::allocator<std::pair<Key, Value>>
     >
     class vector_map : public std::vector<std::pair<Key, Value>, Alloc>
     {
@@ -46,8 +47,10 @@ namespace std
         const_iterator      find(const Key& key) const;
 
         Value&              operator[](const Key& key);
+        const Value&        operator[](const Key& key) const;
 
-        iterator_and_added  insert(const KeyValue& key_and_value);  // STL semantics: if the key was already present, its value is *not* updated & added=false
+        iterator_and_added  insert(const KeyValue& key_and_value);  // reproduce STL semantics: if the key was already present, its value is not updated & added=false
+        iterator_and_added  insert(KeyValue&& key_and_value);       // reproduce STL semantics: if the key was already present, its value is not updated & added=false
         iterator            insert(const_iterator position, const KeyValue& key_and_value);  // Useful if a previous find() has already returned the appropriate insertion point
         size_type           erase (const Key& key);  // erase element with the given key. Returns count of erased items, which is always 0 or 1 in this case.
         using super::erase;  // Avoid method shadowing of vector::erase due to above
@@ -79,24 +82,15 @@ namespace std
         void commit();   // Call this after modifying values using the array API. It will re-sort the values according to key.
     };
 
-    template <class Compare, class Pair>
-    struct less_first
+    template <class Compare, class Pair> struct less_first
     {
-        bool operator()(const Pair& a, const Pair& b)
-        {
-            return m_compare(a.first, b.first);
-        }
-        bool operator()(const Pair& a, const typename Pair::first_type& b)
-        {
-            return m_compare(a.first, b);
-        }
-        bool operator()(const typename Pair::first_type& a, const typename Pair::first_type& b)
-        {
-            return m_compare(a, b);
-        }
+        bool operator()(const Pair&                      a, const Pair&                      b) { return m_compare(a.first, b.first); }
+        bool operator()(const Pair&                      a, const typename Pair::first_type& b) { return m_compare(a.first, b); }
+        bool operator()(const typename Pair::first_type& a, const typename Pair::first_type& b) { return m_compare(a, b); }
 
         Compare m_compare;
     };
+
 
     // --------------------------------------------------------------------------
     // Inlines
@@ -132,6 +126,11 @@ namespace std
         return insert(value_type(key, Value())).first->second;
     }
 
+    VECTOR_MAP_TMPL inline const Value& VECTOR_MAP::operator[](const Key& key) const
+    {
+        return find(key)->second;
+    }
+
     VECTOR_MAP_TMPL inline typename VECTOR_MAP::iterator_and_added VECTOR_MAP::insert(const KeyValue& key_and_value)
     {
         KeyLess less;
@@ -141,6 +140,17 @@ namespace std
             return make_pair(it, false);
 
         return make_pair(super::insert(it, key_and_value), true);
+    }
+
+    VECTOR_MAP_TMPL inline typename VECTOR_MAP::iterator_and_added VECTOR_MAP::insert(KeyValue&& key_and_value)
+    {
+        KeyLess less;
+        iterator it = lower_bound(this->begin(), this->end(), key_and_value.first, less);
+
+        if (it != this->end() && !less(key_and_value.first, it->first))  // Don't insert if the key already exists
+            return make_pair(it, false);
+
+        return make_pair(super::insert(it, std::forward<KeyValue&&>(key_and_value)), true);
     }
 
     VECTOR_MAP_TMPL inline typename VECTOR_MAP::iterator VECTOR_MAP::insert(typename VECTOR_MAP::const_iterator it, const KeyValue& key_and_value)
@@ -191,3 +201,5 @@ namespace std
     #undef VECTOR_MAP_TMPL
     #undef VECTOR_MAP
 }
+
+#endif

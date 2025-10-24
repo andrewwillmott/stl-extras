@@ -1,8 +1,9 @@
-#include "vector_set.h"
-#include "vector_map.h"
+#include "vector_set.hpp"
+#include "vector_map.hpp"
 #include <string>
 
-int main() {
+int main()
+{
     typedef std::vector_map<std::string, int> NameToInt;
     NameToInt map;
 

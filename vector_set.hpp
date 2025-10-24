@@ -1,14 +1,14 @@
 //
-//  File:       vector_set.h
+// vector_set.hpp
 //
-//  Function:   Defines vector_map -- a set based on std::vector. Avoids alloc
-//              per-entry and keeps all key/values in linear storage for coherent
-//              iteration.
+// Defines vector_set -- a set based on std::vector. Avoids an allocation per
+// entry and keeps all key/values in linear storage for coherent iteration.
 //
-//  Copyright:  Andrew Willmott
+// Andrew Willmott
 //
 
-#pragma once
+#ifndef VECTOR_SET_H
+#define VECTOR_SET_H
 
 #include <algorithm>
 #include <memory>
@@ -20,14 +20,14 @@ namespace std
     <
         class Key,
         class KeyCompare = std::less<Key>,
-        class Alloc = std::allocator<Key>
+        class Alloc      = std::allocator<Key>
     >
     class vector_set : public std::vector<Key, Alloc>
     {
     public:
         // Types
         typedef KeyCompare                     KeyLess;
-        typedef std::vector<Key>               super;
+        typedef std::vector<Key, Alloc>        super;
 
         // mimic set types
         typedef Key                            key_type;
@@ -43,7 +43,7 @@ namespace std
         iterator            find(const Key& key);
         const_iterator      find(const Key& key) const;
 
-        iterator_and_added  insert(const Key& key);  // STL semantics: if the key was already present, its value is *not* updated & added=false
+        iterator_and_added  insert(const Key& key);  // reproduce STL semantics: if the key was already present, its value is not updated & added=false
         size_type           erase (const Key& key);  // erase element with the given key. Returns count of erased items, which is always 0 or 1 in this case.
         using super::erase;  // Avoid method shadowing of vector::erase due to above
 
@@ -121,7 +121,7 @@ namespace std
         KeyLess less;
         iterator it = lower_bound(this->begin(), this->end(), key, less);
 
-        if (it != this->end() && !less(key, *it))
+        if (it != this->end() && !less(key, *it))  // Don't insert if the key already exists
         {
             super::erase(it);
             return 1;
@@ -163,3 +163,5 @@ namespace std
     #undef VECTOR_SET_TMPL
     #undef VECTOR_SET
 }
+
+#endif
