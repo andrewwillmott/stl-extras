@@ -20,14 +20,12 @@
 #ifndef FA_ASSERT
     #define FA_ASSERT(X)
 #endif
-#ifndef FAV_LOG
-    #define FAV_LOG(...)
+#ifndef FA_LOG
+    #define FA_LOG(...)
 #endif
 
 namespace std
 {
-    const int kDefaultFixedSize = 32;
-
     //
     // fixed_vector_alloc
     //
@@ -56,17 +54,17 @@ namespace std
 
         fixed_vector_alloc()
         {
-            FAV_LOG("%p fixed_vector_alloc::fixed_vector_alloc\n", this);
+            FA_LOG("%p fixed_vector_alloc::fixed_vector_alloc\n", this);
         }
 
         ~fixed_vector_alloc()
         {
-            FAV_LOG("%p fixed_vector_alloc::~fixed_vector_alloc\n", this);
+            FA_LOG("%p fixed_vector_alloc::~fixed_vector_alloc\n", this);
         }
 
         fixed_vector_alloc(const fixed_vector_alloc& other)
         {
-            FAV_LOG("%p fixed_vector_alloc::fixed_vector_alloc(const fixed_vector_alloc& v)\n", this);
+            FA_LOG("%p fixed_vector_alloc::fixed_vector_alloc(const fixed_vector_alloc& v)\n", this);
         }
 
         template <class _Up> struct rebind
@@ -76,36 +74,41 @@ namespace std
 
         template <class U> fixed_vector_alloc(const fixed_vector_alloc<U, N>&)
         {
-            FAV_LOG("%p fixed_vector_alloc::rebind<U>\n", this);
+            FA_LOG("%p fixed_vector_alloc::rebind<U>\n", this);
         }
 
         pointer allocate(size_type n)
         {
-            FAV_LOG("%p fixed_vector_alloc::allocate %ld\n", this, n);
+            FA_LOG("%p fixed_vector_alloc::allocate %ld\n", this, n);
             if (n <= N)
                 return (pointer) local_data;
 
+            FA_LOG("  malloc %ld\n", n);
             return static_cast<pointer>(malloc(n * sizeof(T)));
         }
 
         void deallocate(pointer p, size_type n)
         {
-            FAV_LOG("%p fixed_vector_alloc::deallocate %ld\n", this, n);
-            if (n > N)
-                free(p);
-            else
+            FA_LOG("%p fixed_vector_alloc::deallocate %ld\n", this, n);
+            if (n <= N)
+            {
                 FA_ASSERT(p == (void*) local_data);
+                return;
+            }
+
+            FA_LOG("  free %ld\n", n);
+            free(p);
         }
     };
 
     template <typename T, typename U, int N> bool operator==(const fixed_vector_alloc<T, N>& a, const fixed_vector_alloc<U, N>& b)
     {
-        FAV_LOG("fixed_vector_alloc::== %p %p\n", &a, &b);
+        FA_LOG("fixed_vector_alloc::== %p %p\n", &a, &b);
         return false;
     }
     template <typename T, typename U, int N> bool operator!=(const fixed_vector_alloc<T, N>& a, const fixed_vector_alloc<U, N>& b)
     {
-        FAV_LOG("fixed_vector_alloc::!= %p %p\n", &a, &b);
+        FA_LOG("fixed_vector_alloc::!= %p %p\n", &a, &b);
         return true;
     }
 
@@ -115,10 +118,6 @@ namespace std
     // This is a more generic fixed allocator which can be used with containers that do multiple allocations,
     // and in particular internal allocations via rebind().
     //
-
-#ifndef FA_LOG
-    #define FA_LOG(...)
-#endif
 
     template <typename T, int N> class alignas(alignof(T) < alignof(void*) ? alignof(void*) : alignof(T)) fixed_alloc
     {
@@ -196,12 +195,13 @@ namespace std
                 return result;
             }
 
+            FA_LOG("  malloc %ld\n", n);
             return static_cast<pointer>(malloc(n));
         }
 
         void deallocate(pointer p, size_type n)
         {
-            FA_LOG("%p fixed_alloc::deallocate %ld", this, n);
+            FA_LOG("%p fixed_alloc::deallocate %ld\n", this, n);
             uint8_t* p8 = (uint8_t*) p;
 
             if (p8 >= local_data && p8 <= local_data + sizeof(local_data))
@@ -219,8 +219,8 @@ namespace std
                 return;
             }
 
+            FA_LOG("  free %ld\n", n);
             free(p);
-            FA_LOG(" (free)\n");
         }
     };
 

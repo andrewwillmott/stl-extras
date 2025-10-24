@@ -15,17 +15,18 @@
 
 namespace std
 {
-    constexpr int kDefaultFixedStringSize = 64;  // different to kDefaultFIxedContainerSize as libcpp std::string preallocates a larger amount of memory.
-
     // E.g.,
-    //  fixed_string name;
-    typedef std::basic_string<char   , std::char_traits<char   >, fixed_vector_alloc<char   , kDefaultFixedStringSize>> fixed_string;
-    typedef std::basic_string<wchar_t, std::char_traits<wchar_t>, fixed_vector_alloc<wchar_t, kDefaultFixedStringSize>> fixed_wstring;
+    //
+    //  fixed_string_32 name;
+    //  fixed_string<100> address;
 
-    // E.g.,
-    //  fixed_string_<256> line;
-    template <int N = kDefaultFixedStringSize> using fixed_string_  = std::basic_string<char   , std::char_traits<char   >, fixed_vector_alloc<char   , N + 1>>;
-    template <int N = kDefaultFixedStringSize> using fixed_wstring_ = std::basic_string<wchar_t, std::char_traits<wchar_t>, fixed_vector_alloc<wchar_t, N + 1>>;
+    template<int N> using fixed_string  = std::basic_string<char   , std::char_traits<char   >, fixed_alloc<char   , N>>;
+    template<int N> using fixed_wstring = std::basic_string<wchar_t, std::char_traits<wchar_t>, fixed_alloc<wchar_t, N>>;
+
+    typedef fixed_string<32> fixed_string_32;
+    typedef fixed_string<32> fixed_wstring_32;
+    typedef fixed_string<64> fixed_string_64;
+    typedef fixed_string<64> fixed_wstring_64;
 }
 
 #endif

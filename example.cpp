@@ -53,7 +53,7 @@ void TestVector()
 
 void TestFixed()
 {
-    typedef std::fixed_vector_map<std::fixed_string, int, 64> NameToInt;
+    typedef std::fixed_vector_map<std::fixed_string_32, int, 64> NameToInt;
     NameToInt map;
 
     map["bob"] = 88;
@@ -74,7 +74,7 @@ void TestFixed()
 
     ////////////////////////////////////////////////////////////////////////////
 
-    typedef std::fixed_vector_set<std::fixed_string_<32>, 64> Names;
+    typedef std::fixed_vector_set<std::fixed_string<100>, 64> Names;
     Names names;
 
     names.insert("bob" );
